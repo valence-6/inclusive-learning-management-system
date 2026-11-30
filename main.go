@@ -1,47 +1,44 @@
-
 package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 )
 
-type Response struct {
-	Message string `json:"message"`
-	Status  string `json:"status"`
+type Student struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Class string `json:"class"`
+	Age   int    `json:"age"`
+}
+
+var students = []Student{
+	{ID: 1, Name: "Valence Beatus", Class: "Form 4", Age: 17},
+	{ID: 2, Name: "Asha Juma", Class: "Form 3", Age: 16},
+	{ID: 3, Name: "Baraka John", Class: "Form 2", Age: 15},
 }
 
 func homeHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	response := Response{
-		Message: "Welcome to Inclusive Learning Management System",
-		Status:  "success",
-	}
-
-	json.NewEncoder(w).Encode(response)
+	fmt.Fprintf(w, "Welcome to Inclusive Learning Management System")
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+}
 
-	response := Response{
-		Message: "System is running",
-		Status:  "healthy",
-	}
-
-	json.NewEncoder(w).Encode(response)
+func studentsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(students)
 }
 
 func main() {
 	http.HandleFunc("/", homeHandler)
 	http.HandleFunc("/health", healthHandler)
+	http.HandleFunc("/students", studentsHandler)
 
-	log.Println("Server running on port 8080")
-
-	err := http.ListenAndServe(":8080", nil)
-	if err != nil {
-		log.Fatal(err)
-	}
+	fmt.Println("Server running on http://localhost:8080")
+	log.Fatal(http.ListenAndServe(":8080", nil))
 }
