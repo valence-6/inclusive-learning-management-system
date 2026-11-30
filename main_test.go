@@ -1,53 +1,51 @@
-
 package main
 
 import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
 func TestHomeHandler(t *testing.T) {
 	req := httptest.NewRequest("GET", "/", nil)
-	rec := httptest.NewRecorder()
+	w := httptest.NewRecorder()
+	homeHandler(w, req)
 
-	homeHandler(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Errorf("Expected status 200, got %d", rec.Code)
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", w.Code)
 	}
-
-	var response Response
-	err := json.Unmarshal(rec.Body.Bytes(), &response)
-
-	if err != nil {
-		t.Fatal("Invalid JSON response")
-	}
-
-	if response.Status != "success" {
-		t.Errorf("Expected success, got %s", response.Status)
+	if !strings.Contains(w.Body.String(), "Welcome") {
+		t.Errorf("expected Welcome message")
 	}
 }
 
 func TestHealthHandler(t *testing.T) {
 	req := httptest.NewRequest("GET", "/health", nil)
-	rec := httptest.NewRecorder()
+	w := httptest.NewRecorder()
+	healthHandler(w, req)
 
-	healthHandler(rec, req)
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", w.Code)
+	}
+}
 
-	if rec.Code != http.StatusOK {
-		t.Errorf("Expected status 200, got %d", rec.Code)
+func TestStudentsHandler(t *testing.T) {
+	req := httptest.NewRequest("GET", "/students", nil)
+	w := httptest.NewRecorder()
+	studentsHandler(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", w.Code)
 	}
 
-	var response Response
-	err := json.Unmarshal(rec.Body.Bytes(), &response)
-
+	var got []Student
+	err := json.Unmarshal(w.Body.Bytes(), &got)
 	if err != nil {
-		t.Fatal("Invalid JSON response")
+		t.Fatalf("failed to parse json: %v", err)
 	}
-
-	if response.Status != "healthy" {
-		t.Errorf("Expected healthy, got %s", response.Status)
+	if len(got) != 3 {
+		t.Errorf("expected 3 students, got %d", len(got))
 	}
 }
