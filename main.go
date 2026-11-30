@@ -2,43 +2,53 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
-	"log"
 	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
 )
 
-type Student struct {
-	ID    int    `json:"id"`
-	Name  string `json:"name"`
-	Class string `json:"class"`
-	Age   int    `json:"age"`
+func TestHomeHandler(t *testing.T) {
+	req := httptest.NewRequest("GET", "/", nil)
+	w := httptest.NewRecorder()
+	homeHandler(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "Welcome") {
+		t.Errorf("expected Welcome message")
+	}
 }
 
-var students = []Student{
-	{ID: 1, Name: "Valence Beatus", Class: "Form 4", Age: 17},
-	{ID: 2, Name: "Asha Juma", Class: "Form 3", Age: 16},
-	{ID: 3, Name: "Baraka John", Class: "Form 2", Age: 15},
+func TestHealthHandler(t *testing.T) {
+	req := httptest.NewRequest("GET", "/health", nil)
+	w := httptest.NewRecorder()
+	healthHandler(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", w.Code)
+	}
 }
 
-func homeHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w, "Welcome to Inclusive Learning Management System")
-}
+func TestStudentsHandler(t *testing.T) {
+	req := httptest.NewRequest("GET", "/students", nil)
+	w := httptest.NewRecorder()
+	studentsHandler(w, req)
 
-func healthHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
-}
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", w.Code)
+	}
 
-func studentsHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(students)
-}
-
-func main() {
-	http.HandleFunc("/", homeHandler)
-	http.HandleFunc("/health", healthHandler)
-	http.HandleFunc("/students", studentsHandler)
-
-	fmt.Println("Server running on http://localhost:8080")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	var got []Student
+	err := json.Unmarshal(w.Body.Bytes(), &got)
+	if err != nil {
+		t.Fatalf("failed to parse json: %v", err)
+	}
+	if len(got) != 3 {
+		t.Errorf("expected 3 students, got %d", len(got))
+	}
+	if got[0].Name != "Valence Beatus" {
+		t.Errorf("expected Valence Beatus, got %s", got[0].Name)
+	}
 }
