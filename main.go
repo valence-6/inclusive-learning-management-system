@@ -31,6 +31,21 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 
 func studentsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+
+	if r.Method == "POST" {
+		var newStudent Student
+		err := json.NewDecoder(r.Body).Decode(&newStudent)
+		if err != nil {
+			http.Error(w, "Invalid data", http.StatusBadRequest)
+			return
+		}
+		newStudent.ID = len(students) + 1
+		students = append(students, newStudent)
+		w.WriteHeader(http.StatusCreated)
+		json.NewEncoder(w).Encode(newStudent)
+		return
+	}
+
 	json.NewEncoder(w).Encode(students)
 }
 
